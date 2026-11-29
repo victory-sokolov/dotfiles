@@ -186,7 +186,7 @@ alias nrd="p run dev"
 alias nrt="p test"
 alias nbs="p run build && p start"
 alias npk="npx npkill" # clean unused node_modules
-alias npm-clean="pnpm store prune; bun pm cache prune; npm cache clean --force"
+alias pkg-clean="pnpm store prune; bun pm cache prune; npm cache clean --force; uv cache clean"
 
 # PNPM
 alias p="pnpm"
@@ -216,4 +216,4 @@ alias -s ts='bun'
 # Suffix Aliases
 alias -s {py,go,js,ts}="vim"
 
-alias _update="omz update; npm update -g; npm-clean; nvim --headless '+Lazy! sync' +qa; pclear"
+alias _update="omz update; npm update -g; pkg-clean; nvim --headless '+Lazy! sync' +qa; pclear"
