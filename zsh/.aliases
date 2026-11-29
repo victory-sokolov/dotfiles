@@ -186,7 +186,7 @@ alias nrd="p run dev"
 alias nrt="p test"
 alias nbs="p run build && p start"
 alias npk="npx npkill" # clean unused node_modules
-alias npm-clean="p cache clean"
+alias npm-clean="pnpm store prune; bun pm cache prune; npm cache clean --force"
 
 # PNPM
 alias p="pnpm"
