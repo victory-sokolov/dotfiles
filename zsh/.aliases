@@ -94,6 +94,7 @@ alias v="vim"
 # FZF open file in vim
 alias vo="fd --type f --hidden --exclude .git | fzf-tmux -p | xargs nvim"
 alias hosts="vim /etc/hosts" # vhosts
+alias sshc="vim ~/.ssh/config"
 
 # Image Optimizer
 alias iow="npx @squoosh/cli --webp auto" # <file-name>
