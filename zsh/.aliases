@@ -217,4 +217,4 @@ alias -s ts='bun'
 # Suffix Aliases
 alias -s {py,go,js,ts}="vim"
 
-alias _update="omz update; npm update -g; pkg-clean; nvim --headless '+Lazy! sync' +qa; pclear"
+alias _update="omz update; npm update -g; pkg-clean; skillup; nvim --headless '+Lazy! sync' +qa;"
