@@ -105,6 +105,16 @@ nua() # Update all packages to latest (pnpm, npm, bun)
   esac
 }
 
+_sfw() # Securely run a command with sfw if available
+{
+  if command -v sfw >/dev/null 2>&1; then
+    command sfw "$@"
+  else
+    echo "sfw not installed, running $1 unprotected" >&2
+    command "$@"
+  fi
+}
+
 #====================
 # NVM
 #====================
