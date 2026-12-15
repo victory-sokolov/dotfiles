@@ -1,6 +1,9 @@
 # Homebrew
-export PATH="/opt/homebrew/bin:$PATH"
-export PATH="/opt/homebrew/sbin:$PATH"
+export BREW_PREFIX=${BREW_PREFIX:-/opt/homebrew}
+# Keep Homebrew's npm executables behind the active nvm Node.
+if [[ ":$PATH:" != *":$BREW_PREFIX/opt/node/bin:"* ]]; then
+  export PATH="$PATH:$BREW_PREFIX/opt/node/bin"
+fi
 
 export LDFLAGS="-L/usr/local/opt/openssl/lib"
 export CPPFLAGS="-I/usr/local/opt/openssl/include"
@@ -11,7 +14,6 @@ export DOCKER_DEFAULT_PLATFORM="linux/arm64"
 export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
 
 # Use GNU version of sed, awk
-export BREW_PREFIX=${BREW_PREFIX:-/opt/homebrew}
 export PATH="$BREW_PREFIX/opt/gnu-sed/libexec/gnubin:$PATH"
 export PATH="$BREW_PREFIX/opt/gawk/libexec/gnubin:$PATH"
 
