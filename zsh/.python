@@ -10,20 +10,10 @@ get_python_package_manager() # Get Python package manager
   if [[ -f "pyproject.toml" ]]; then command uv "$@"; return; fi
 }
 
-# Start an HTTP server from a directory
-server()
-{
-	local port="${1:-8000}";
-	sleep 1 && open "http://localhost:${port}/" &
-	# Set the default Content-Type to `text/plain` instead of `application/octet-stream`
-	# And serve everything as UTF-8 (although not technically correct, this doesn't break anything for binary files)
-	python3 -c $'import SimpleHTTPServer;\nmap = SimpleHTTPServer.SimpleHTTPRequestHandler.extensions_map;\nmap[""] = "text/plain";\nfor key, value in map.items():\n\tmap[key] = value + ";charset=UTF-8";\nSimpleHTTPServer.test();' "$port";
-}
-
 # Auto activate virtual environment
 pvenv()
 {
-  ENV=./venv
+  local ENV=./venv
   # when you cd into a folder that contains $ENV
   [[ -d $ENV ]] && source $ENV/bin/activate > /dev/null 2>&1
   # when you cd into a folder that doesn't
@@ -33,7 +23,7 @@ pvenv()
 # Global PIP installation
 gpip()
 {
-    PIP_REQUIRE_VIRTUALENV=false pip "$@"
+    PIP_REQUIRE_VIRTUALENV=false python3 -m pip "$@"
 }
 
 # Poetry reinstall package as dev dependency
@@ -43,9 +33,13 @@ prd()
 	poetry add --dev "$1"
 }
 
-poetry-update() ## Update Poetry packages interactively
+poetry-update-interactive() ## Update Poetry packages interactively
 {
-    poetry show --outdated -T | fzf -m | awk '{printf $1"@latest" " "}' | xargs -I {} poetry add {}
+    setopt localoptions pipefail
+    local requirements
+    requirements=$(poetry show --outdated -T | fzf -m | awk 'NF { print $1 "@latest" }') || return
+    [[ -n "$requirements" ]] || return 0
+    poetry add "${(@f)requirements}"
 }
 
 # Watch for Django test changes and run coverage
@@ -80,9 +74,13 @@ poetry-update()
 djtest() # Run Django tests interactively with fzf
 {
     export DJANGO_ENV=test
-    test_path=$1
+    local test_path="$1"
+    if [[ -z "$test_path" ]]; then
+        echo "Usage: djtest <test-file-path>" >&2
+        return 1
+    fi
+    local test_file selected
     test_file=$(echo "$test_path" | tr '/' '.' | sed 's/\.py$//')
-    python "$DOTFILES/scripts/python/get_class_methods.py" "$test_path" \
-        | fzf \
-        | xargs -I {} poetry run python manage.py test "$test_file".{}
+    selected=$(python3 "$DOTFILES/scripts/python/get_class_methods.py" "$test_path" | fzf)
+    [[ -n "$selected" ]] && poetry run python manage.py test "$test_file"."$selected"
 }

@@ -11,7 +11,7 @@ export LC_CTYPE=en_US.UTF-8
 # ZSH
 export PROMPT_SP=
 export ZSH_DISABLE_COMPFIX=true
-export ZSH_COMPDUMP=$ZSH/cache/.zcompdump-$HOST
+export ZSH_COMPDUMP="${ZSH:-$HOME/.oh-my-zsh}/cache/.zcompdump-$HOST"
 export DISABLE_UPDATE_PROMPT="true"
 export DISABLE_AUTO_UPDATE="true"
 export ENABLE_CORRECTION="false"

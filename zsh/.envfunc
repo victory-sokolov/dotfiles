@@ -9,17 +9,24 @@ dotenv_select_file() {
   done
 }
 
+_dotenv_mtime() {
+  local file="$1" mtime
+  mtime=$(stat -f %m "$file" 2>/dev/null) ||
+    mtime=$(stat -c %Y "$file" 2>/dev/null) || return
+  printf '%s\n' "$mtime"
+}
+
 dotenv_load() {
   local file="$1"
 
   # shellcheck disable=SC1090
   set -a
   source "$file"
-  [[ -f .env.keys ]] && source .env.keys
+  [[ -f "${file:h}/.env.keys" ]] && source "${file:h}/.env.keys"
   set +a
 
   _DOTENV_FILE="$file"
-  _DOTENV_MTIME=$(stat -f %m "$file" 2>/dev/null)
+  _DOTENV_MTIME=$(_dotenv_mtime "$file")
 
   echo "✓ Loaded: ${file:t}"
 }
@@ -28,6 +35,7 @@ dotenv_unload() {
   [[ -z $_DOTENV_FILE ]] && return
 
   # Unset vars from old env file
+  local line key
   while IFS= read -r line; do
     # skip empty lines and comments
     [[ -z $line || $line == \#* ]] && continue
@@ -89,7 +97,7 @@ dotenv_check() {
     return
   fi
 
-  mtime=$(stat -f %m "$file" 2>/dev/null)
+  mtime=$(_dotenv_mtime "$file")
 
   # New file or changed file
   if [[ "$file" != "$_DOTENV_FILE" || "$mtime" != "$_DOTENV_MTIME" ]]; then

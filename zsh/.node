@@ -44,14 +44,17 @@ nrs() # Interactively run npm scripts with FZF
 
 node-flush() # Reinstall node deps
 {
-    rm -rf node_modules/ build package.lock
+    rm -rf node_modules/ build || return
     pm i && pm start
 }
 
 bun-next() # Run next command with bun
 {
-    # Define the project name from the first argument
-    PROJECT_NAME="$1"
+    local PROJECT_NAME="$1"
+    if [[ -z "$PROJECT_NAME" ]]; then
+        echo "Usage: bun-next <project-name>" >&2
+        return 1
+    fi
 
     bunx create-next-app@latest "$PROJECT_NAME" \
         --ts \
@@ -120,21 +123,29 @@ _sfw() # Securely run a command with sfw if available
 #====================
 
 nvm() {
-  unset -f nvm
-  [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" --no-use # This loads nvm
+  if [ -s "$NVM_DIR/nvm.sh" ]; then
+    \. "$NVM_DIR/nvm.sh" --no-use || return
+  else
+    echo "nvm.sh not found in $NVM_DIR" >&2
+    return 1
+  fi
   nvm "$@"
 }
 
-# This loads nvm bash_completion
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
-
 load-nvmrc() {
-  local nvmrc_path=$(nvm_find_nvmrc) || return
-  local current_version=$(nvm current)
-  local default_version=$(nvm version default)
+  # Load nvm lazily if it has not been initialized yet
+  if (( ! $+functions[nvm_find_nvmrc] )); then
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" --no-use
+  fi
+  (( $+functions[nvm_find_nvmrc] )) || return 0
+
+  local nvmrc_path current_version default_version nvmrc_version
+  nvmrc_path=$(nvm_find_nvmrc 2>/dev/null) || true
+  current_version=$(nvm current)
+  default_version=$(nvm version default)
 
   if [[ -n "$nvmrc_path" ]]; then
-    local nvmrc_version=$(cat "$nvmrc_path")
+    nvmrc_version=$(cat "$nvmrc_path")
 
     # Only switch if different
     if [[ "$current_version" != "$nvmrc_version" ]]; then

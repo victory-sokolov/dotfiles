@@ -6,14 +6,15 @@ export DOCKER_REPO_PREFIX="victory-sokolov"
 # Helper functions
 docker-compose-watch() # watch and reload docker
 {
-  local args;
+  local -a args
   if [[ $1 == "help" ]] || [[ $1 = "--help" ]]; then
     watchexec --help | grep -A 3 "OPTIONS:";
     return;
   else
-    args='--filter "*/docker-compose.yml"' && [[ $1 ]] && args=$@;
+    args=(--restart --filter '*/docker-compose.yml')
+    [[ -n "$1" ]] && args=(--restart "$@")
   fi
-  eval watchexec --restart "$args" -w $(pwd) "docker-compose up"
+  watchexec "${args[@]}" -w "$(pwd)" docker compose up
 }
 
 did() # Get container id by name
@@ -21,9 +22,25 @@ did() # Get container id by name
 	docker ps -aqf "name=$1"
 }
 
-dcs() # Stop container by name
+dcsname() # Stop containers whose name matches a prefix
 {
-	docker container stop $(docker container ls -q --filter name="$1"*)
+	local ids
+	ids=$(_docker_ids_by_name_prefix "${1:-}") || return
+	[[ -n "$ids" ]] || return 0
+	docker container stop "${(@f)ids}"
+}
+
+_docker_ids_by_name_prefix()
+{
+	local prefix="$1" escaped_prefix
+	shift
+	if [[ -z "$prefix" || "$prefix" == *$'\n'* ]]; then
+		print -u2 "Expected a non-empty container name prefix on one line."
+		return 1
+	fi
+	escaped_prefix=$(printf '%s\n' "$prefix" | sed 's/[][\.^$*+?(){}|]/\\&/g') || return
+	# Docker matches the name with its leading slash.
+	docker container ls -q "$@" --filter "name=^/${escaped_prefix}"
 }
 
 da() # Select a docker container to start and attach to
@@ -41,11 +58,12 @@ dlogs() # Check logs of container
 
 drm() # Select multiple docker container to remove
 {
-  docker ps -a \
+  local ids
+  ids=$(docker ps -a \
     | sed 1d \
     | fzf -q "$1" --no-sort -m --tac --header="Select containers to remove (use TAB to multi-select)" \
-    | awk '{ print $1 }' \
-    | xargs -r -I {} sh -c 'docker stop {} && docker rm {}'
+    | awk '{ print $1 }')
+  [[ -n "$ids" ]] && echo "$ids" | xargs -I {} sh -c 'docker stop {} && docker rm {}'
 }
 
 drv() # Select Docker volume(s) to remove (stops owning containers first)
@@ -75,13 +93,20 @@ dcs() # Select a running docker container to stop
 }
 
 drmprefix() # Remove all containers named with the given prefix
-{ 
-    docker ps -aq --filter name="${1}*" | xargs docker stop | xargs docker rm 
+{
+    local ids
+    ids=$(_docker_ids_by_name_prefix "${1:-}" --all) || return
+    [[ -n "$ids" ]] || return 0
+    docker stop "${(@f)ids}" || return
+    docker rm "${(@f)ids}"
 }
 
 drmdang() # Remove dangling images "<none>"
 {
-    docker rmi -f $(docker images -f "dangling=true" -q)
+    local ids
+    ids=$(docker images -f "dangling=true" -q) || return
+    [[ -n "$ids" ]] || return 0
+    docker rmi -f "${(@f)ids}"
 }
 
 cto() # Containers resource usage overview
@@ -112,12 +137,15 @@ dex() # Attach to running Docker container
     docker exec -it "$container" sh
 }
 
-clean_containers() # Remove containers that were used N month ago
+clean_containers() # Prune unused images older than N days (default 180)
 {
-    days=${1:-90}
-    hours=$((24 * days))
-    echo $hours
-    docker image prune --all --filter "until=4320h"
+    local days="${1:-180}"
+    if [[ "$days" != <1-> ]]; then
+        echo "Usage: clean_containers [positive-days]" >&2
+        return 1
+    fi
+    local hours=$((24 * 10#$days))
+    docker image prune --all --filter "until=${hours}h"
 }
 
 dockerignore-test() # Files that would be included in a Dockerfile, with size in megabytes

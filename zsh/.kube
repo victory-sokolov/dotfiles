@@ -2,9 +2,9 @@
 
 kube-exec() # Kubernetes exec to the POD
 {
-    kubectl get pods --no-headers \
-        | fzf | awk '{print $1}' \
-        | xargs -o -I % kubectl exec -it % -- bash
+    local pod
+    pod=$(kubectl get pods --no-headers | fzf | awk '{print $1}') || return
+    [[ -n "$pod" ]] && kubectl exec -it "$pod" -- bash
 }
 
 kube-logs() # Kubenetes POD logs
@@ -14,12 +14,16 @@ kube-logs() # Kubenetes POD logs
 
 kube-context()
 {
-    kubectl config use-context $(kubectl config get-contexts -o name | fzf --height=10 --prompt="Kubernetes Context> ")    
+    local ctx
+    ctx=$(kubectl config get-contexts -o name | fzf --height=10 --prompt="Kubernetes Context> ") || return
+    [[ -n "$ctx" ]] && kubectl config use-context "$ctx"
 }
 
 kube-namespace()
 {
-    kubectl config set-context --current --namespace "$(kubectl get ns -o name | fzf -d/ --with-nth=2 | cut -d/ -f2)"
+    local ns
+    ns=$(kubectl get ns -o name | fzf -d/ --with-nth=2 | cut -d/ -f2) || return
+    [[ -n "$ns" ]] && kubectl config set-context --current --namespace "$ns"
 }
 
 kdelpod() # Delete selected pods
@@ -47,18 +51,17 @@ kdelsvc() # Delete selected services
 {
     kubectl get svc --all-namespaces --no-headers | \
     fzf --multi --tac --prompt="Select services to delete > " | \
-    while read line; do
-        service=$(echo "$line" | awk '{print $1}')
-        service=$(echo "$line" | awk '{print $2}')
+    while read -r namespace service rest; do
         kubectl delete svc -n "$namespace" "$service"
     done
 }
 
-kube-restart-pods() # Restart all pods that are not in Running state
+kube-restart-pods() # Restart all pods that are not Running/Succeeded/Failed
 {
-    kubectl get pods --all-namespaces --field-selector=status.phase!=Running \
+    kubectl get pods --all-namespaces \
+        --field-selector=status.phase!=Running,status.phase!=Succeeded,status.phase!=Failed \
         -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' | \
-        while read namespace pod; do kubectl delete pod "$pod" -n "$namespace"; done
+        while read -r namespace pod; do kubectl delete pod "$pod" -n "$namespace"; done
 }
 
 kube-delete() # Delete kubernetes resources
