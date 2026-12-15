@@ -114,6 +114,34 @@ _has() # Check whether executable exists
     command -v "$1" >/dev/null 2>&1
 }
 
+_copy() # Copy stdin to clipboard (macOS/Linux/WSL)
+{
+    if command -v pbcopy >/dev/null 2>&1; then
+        pbcopy
+    elif command -v wl-copy >/dev/null 2>&1; then
+        wl-copy
+    elif command -v xclip >/dev/null 2>&1; then
+        xclip -selection clipboard
+    else
+        echo "No clipboard tool found (pbcopy/wl-copy/xclip)" >&2
+        return 1
+    fi
+}
+
+_notify() # Desktop notification across macOS/Linux
+{
+    local title="$1" message="${2:-}"
+    if command -v terminal-notifier >/dev/null 2>&1; then
+        terminal-notifier -title "$title" -message "$message"
+    elif command -v notify-send >/dev/null 2>&1; then
+        notify-send "$title" "$message"
+    elif command -v osascript >/dev/null 2>&1; then
+        osascript -e "display notification \"${message//\"/\\\"}\" with title \"${title//\"/\\\"}\""
+    else
+        printf '%s: %s\n' "$title" "$message" >&2
+    fi
+}
+
 _fzf-down()
 {
     fzf --height 50% "$@"
@@ -145,24 +173,27 @@ latest() # Show latest created file
 
 backup() # Backup files and folders
 {
-	FILE=$1
-	BACKUP_NAME="$FILE-[\"$(date + '%Y-%m-%d-%H:%M:%S')\"]"
-	DIRECTORY="$HOME/backups"
-
-	# Check if backup folder exists
-	if [ ! -d "$DIRECTORY" ]; then
-		mkdir "$DIRECTORY"
+	local FILE="$1"
+	if [[ -z "$FILE" ]]; then
+		echo "Usage: backup <file|directory>" >&2
+		return 1
 	fi
 
-  	# check if passed argument is file or directory
-	if [[ -d $FILE ]]; then
+	local BACKUP_NAME="$(basename "$FILE")-$(date +%Y-%m-%d-%H:%M:%S)"
+	local DIRECTORY="$HOME/backups"
+
+	mkdir -p "$DIRECTORY"
+
+	if [[ -d "$FILE" ]]; then
 		echo "Creating backup of the directory: $FILE"
-    	tar -czf "$DIRECTORY/$BACKUP_NAME.tar.gz" --exclude={"$FILE"/.venv,"$FILE"/node_modules} "$FILE"
-	elif [[ -f $FILE ]]; then
+		tar -czf "$DIRECTORY/$BACKUP_NAME.tar.gz" \
+			--exclude='.venv' --exclude='node_modules' "$FILE"
+	elif [[ -f "$FILE" ]]; then
 		echo "Creating backup of the file: $FILE"
-		cp -a "$FILE" "$DIRECTORY"
+		cp -a "$FILE" "$DIRECTORY/$BACKUP_NAME"
 	else
-		echo "$FILE is not valid format"
+		echo "$FILE is not valid format" >&2
+		return 1
 	fi
 }
 
@@ -287,7 +318,7 @@ fcd() # FZF with cd command
     fd --type d | fzf +m --select-1 --preview 'tree -C {} | head -n 50'
   )
   if [ -n "$DIR" ]; then
-    cd "$DIR" || exit
+    cd "$DIR" || return
   fi
 }
 
@@ -367,11 +398,21 @@ listen() # Check what is listening on specific port
 isup() # Check if URL is up
 {
 	local uri=$1
+	if [[ -z "$uri" ]]; then
+		echo "Usage: isup <url>" >&2
+		return 1
+	fi
 
-	if curl -s --head  --request GET "$uri" | grep "200 OK" > /dev/null ; then
-		notify-send --urgency=critical "$uri is down"
+	local code
+	code=$(curl -s -o /dev/null -w '%{http_code}' --head --request GET "$uri")
+
+	if [[ "$code" =~ ^[23][0-9][0-9]$ ]]; then
+		_notify "URL is up" "$uri (HTTP $code)"
+		echo "$uri is up (HTTP $code)"
 	else
-		notify-send --urgency=low "$uri is up"
+		_notify "URL is down" "$uri (HTTP $code)"
+		echo "$uri is down (HTTP $code)"
+		return 1
 	fi
 }
 
@@ -383,18 +424,18 @@ ssh-key() # generate ssh key with specific name
         return 1
     fi
 
-    name="$@"
-    ssh-keygen -f ~/.ssh/"$name" -q -N ""
+    local name="$1"
+    mkdir -p "$HOME/.ssh"
+    ssh-keygen -f "$HOME/.ssh/$name" -q -N ""
     eval "$(ssh-agent -s)"
-    ssh-add ~/.ssh/"$name"
+    ssh-add "$HOME/.ssh/$name"
 
     # Copy public key to clipboard
-    if command -v xclip &> /dev/null; then
-        xclip -selection clipboard < ~/.ssh/"$name".pub
+    if _copy < "$HOME/.ssh/$name.pub"; then
         echo "Public key copied to clipboard."
     else
-        echo "xclip is not installed. Public key:"
-        cat ~/.ssh/"$name".pub
+        echo "Public key:"
+        cat "$HOME/.ssh/$name.pub"
     fi
 }
 
@@ -408,10 +449,17 @@ json() # Format json string
 	fi
 }
 
-token() # generate secret token
+token() # Generate and copy a secret token
 {
-	length=${1:-32}  # Use provided length or default to 32
-    python3 -c "import secrets; print(secrets.token_urlsafe(${length}))" | pbcopy
+	local length="${1:-32}"
+	if [[ "$length" != <1-> ]]; then
+		echo "Usage: token [positive-length]" >&2
+		return 1
+	fi
+
+	local tok
+	tok=$(python3 -c 'import secrets, sys; print(secrets.token_urlsafe(int(sys.argv[1])))' "$length") || return
+	printf '%s\n' "$tok" | _copy
 }
 
 # Postgres
@@ -472,8 +520,8 @@ pngtojpg() # Bulk convert png to jpg
 
 clean_deps() # Remove node, python, php dependencies
 {
-    folders=("node_modules" ".venv" "vendor")
-    days=${1:-90}
+    local -a folders=("node_modules" ".venv" "vendor")
+    local days=${1:-90}
 
     for folder in "${folders[@]}"
     do
@@ -572,8 +620,8 @@ kport() # Kill processes interactively with fzf (supports port number search)
 
 fcode() # FZF directory selector for VSCode with visual separation
 {
-    local sass_projects_dir="$HOME/Dev/saas"
-    local packages_dir="$HOME/Dev/packages"
+    local sass_projects_dir="$HOME/dev/saas"
+    local packages_dir="$HOME/dev/packages"
 
     # Build directory list with headers
     local dirs=$({

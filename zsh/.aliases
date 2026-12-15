@@ -10,7 +10,7 @@ alias curl="curl --compressed"
 alias dif="delta --pager 0 --diff-so-fancy" # Pretty diff command
 # shortcut to open vim and immediately update vim-plug and all installed plugins
 alias vimu="nvim --headless \"+Lazy! sync\" +qa"
-alias hy="fc -ln 0 | awk '!a[\$0]++' | fzf --tac | xclip -selection clipboard"
+alias hy="fc -ln 0 | awk '!a[\$0]++' | fzf --tac | _copy"
 alias now="date '+%Y-%m-%d'"
 alias untar="tar xvf"
 alias rmi="rip --graveyard ~/.local/share/Trash"
@@ -47,12 +47,12 @@ fi
 # fi
 
 # copy public ssh key to clipboard
-alias pubkey="pbcopy < ~/.ssh/id_rsa.pub | echo 'public key copied to clipboard'"
+alias pubkey="cat ~/.ssh/id_ed25519.pub | _copy && echo 'public key copied to clipboard'"
 
 # YouTube DLL
 # command: yt-mp3 "youtube.link"
 alias yt-mp3="yt-dlp -x --audio-format mp3 --audio-quality 0"
-alias yt-mp4="yt-dlp -f 'bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[ext=mp4]' --merge-output-format mp4 $1"
+alias yt-mp4="yt-dlp -f 'bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[ext=mp4]' --merge-output-format mp4"
 
 # Generate random password using pwgen
 alias pw="pwgen 24 -1 | pbcopy"
@@ -65,8 +65,8 @@ alias \$=''
 alias week="date +%V"
 # Unix timestamp
 alias timestamp="date +%s"
-# UTC Date
-alias dateutc='date -u +"%Y-%m-%dT%H:%M:%S" && echo | pbcopy'
+# UTC Date (prints and copies to clipboard)
+alias dateutc='d=$(date -u +"%Y-%m-%dT%H:%M:%S"); echo "$d" | _copy; echo "$d"'
 
 # preview files with syntax highlighting
 alias fz="fzf --preview='bat --color=always --style=numbers {}' --bind shift-up:preview-page-up,shift-down:preview-page-down"
@@ -78,9 +78,9 @@ alias ....="cd ../../.."
 alias ~="cd ~"
 
 alias ic='cd ~/Library/Mobile\ Documents/com~apple~CloudDocs'
-alias notes="'$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/second-brain'"
-alias blog="~/dev/viktorsokolov && code . && bun dev"
-alias drive="'/Users/viktor/Google Drive/My Drive'"
+alias notes='cd "$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/second-brain"'
+alias blog="cd ~/dev/viktorsokolov && code . && bun dev"
+alias drive='cd "$HOME/Google Drive/My Drive"'
 alias dirs="dirs -v"
 # Source .file functions when needed
 alias loadfile="source ~/.file"
@@ -89,7 +89,7 @@ alias mx="mise x --"
 # quick edit
 alias zshrc="vim $DOTFILES/zsh/.zshrc"
 alias valias="vim $DOTFILES/zsh/.aliases"
-alias reload="exec zsh && tmux source-file ~/.tmux.conf"
+alias reload="tmux source-file ~/.tmux.conf 2>/dev/null; exec zsh"
 alias v="vim"
 # FZF open file in vim
 alias vo="fd --type f --hidden --exclude .git | fzf-tmux -p | xargs nvim"
@@ -117,8 +117,7 @@ alias gg="git add . && git commit -m 'update' && git push && gh pr create --fill
 alias gp="git push"
 alias gl="git pull"
 alias ggo="git switch -c"
-alias gg="git add . && git commit -m 'update' && git push && gh pr create --fill"
-alias gpo="git stash pop 0"
+alias gpo="git stash pop 'stash@{0}'"
 alias gco="git checkout"
 alias gcm="git checkout main && git pull"
 alias gstu="git stash --include-untracked"
@@ -132,14 +131,13 @@ alias pr="gh pr create --fill"
 alias python="python3"
 alias py="bpython"
 alias jn="jupyter notebook"
-alias server="python -m http.server"
-alias encode='python -c "import urllib.parse, sys; print(urllib.parse.quote(sys.argv[1]))"'
-alias decode='python -c "import urllib.parse, sys; print(urllib.parse.unquote(sys.argv[1]))"'
+alias server="python3 -m http.server"
+alias encode='python3 -c "import urllib.parse, sys; print(urllib.parse.quote(sys.argv[1]))"'
+alias decode='python3 -c "import urllib.parse, sys; print(urllib.parse.unquote(sys.argv[1]))"'
 # find all virtual envs in system
 alias venvs="rg -l 'virtualenv|venv.*activate$' $HOME | fzf"
-alias pip="python -m pip"
-alias pir="python -m pip install -r requirements.txt"
-alias pfr="(pip freeze | grep -v 'pkg-resources') > requirements.txt"
+alias pir="python3 -m pip install -r requirements.txt"
+alias pfr="(python3 -m pip freeze | grep -v 'pkg-resources') > requirements.txt"
 
 # Docker
 alias d="docker"
@@ -177,7 +175,7 @@ alias npm="_sfw npm"
 alias pnpm="_sfw pnpm"
 alias yarn="_sfw yarn"
 alias bun="_sfw bun"
-alias pip="_sfw pip"
+alias pip="_sfw python3 -m pip"
 alias uv="_sfw uv"
 alias cargo="_sfw cargo"
 
@@ -196,14 +194,14 @@ alias pad="pnpm add --save-dev"
 alias actionup="npx actions-up --yes"
 
 alias frepomix="$DOTFILES/scripts/fzf_repomix.sh"
-alias ghproj="$DOTFILES/scripts/fzf_gh_projects.sh"
+alias ghproj="$DOTFILES/scripts/gh-projects.sh"
 
 # Claude Code CLI with tmux
 alias cmux="tmux new-session -s claude 'claude'"
 alias olc="ollama_launch_claude"
 alias cl="claude"
 alias oc="opencode"
-alias ocm="oc --model opencode/deepseek-v4.1-flash-free"
+alias ocm="opencode --model opencode/deepseek-v4.1-flash-free"
 alias co='codex --yolo'
 alias ag="agy --dangerously-skip-permissions"
 alias skillup="npx skills update -g --yes"
@@ -214,7 +212,7 @@ alias remove_console_log="sed -i '' '/console.log(.*)/d' */**.{ts,js,tsx,jsx}"
 # Create a script called "hello.ts", then simply type "hello.ts" to run the script with bun
 alias -s ts='bun'
 
-# Suffix Aliases
-alias -s {py,go,js,ts}="vim"
+# Suffix Aliases (ts is handled above by bun)
+alias -s {py,go,js}="vim"
 
-alias _update="omz update; npm update -g; pkg-clean; skillup; nvim --headless '+Lazy! sync' +qa;"
+alias _update="_sfw npm update -g; pnpm store prune; _sfw bun pm cache prune; _sfw npm cache clean --force; _sfw uv cache clean; npx skills update -g --yes; nvim --headless '+Lazy! sync' +qa"

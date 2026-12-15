@@ -27,8 +27,6 @@ fi
 # Setopts autocorrections
 # Navigate without using cd command
 setopt autocd
-# Store history per tab
-setopt inc_append_history
 
 # Tell ZSH not to nice background process
 unsetopt BG_NICE
@@ -78,6 +76,7 @@ fi
 source "$DOTFILES/zsh/.functions"
 # Load node package manager functions immediately
 source "$DOTFILES/zsh/.node"
+load-nvmrc
 # Load Rust environment immediately
 if [ -f "$HOME/.cargo/env" ]; then source "$HOME/.cargo/env"; fi
 # Lazy load other configs with zsh-defer
@@ -109,8 +108,12 @@ if [[ "$OSTYPE" == "linux-gnu"* ]]; then
 
     if uname -a | grep -q "^Linux.*Microsoft"; then
       # ubuntu via WSL Windows Subsystem for Linux
-      # Set symlink for vscode
-      ln -s "/mnt/c/Program Files/Microsoft VS Code/bin/code" /usr/local/bin/code
+      # Set up the VS Code launcher when an installation is available.
+      vscode_bin="/mnt/c/Program Files/Microsoft VS Code/bin/code"
+      if [[ -f "$vscode_bin" && -w /usr/local/bin && ! -e /usr/local/bin/code && ! -L /usr/local/bin/code ]]; then
+        ln -sT "$vscode_bin" /usr/local/bin/code
+      fi
+      unset vscode_bin
 
       alias open='explorer.exe'
 
@@ -125,19 +128,17 @@ fi
 
 # general autocomplete helpers
 autoload -U +X bashcompinit && bashcompinit
-# ensure .zcompdump exists
-[[ -f ~/.zcompdump ]] || compinit
 autoload -U add-zsh-hook
 
 add-zsh-hook chpwd load-nvmrc-deferred
 
-
 # init autocomplete
-autoload -U compinit
-if [[ ! -f ~/.zcompdump || $(find ~/.zcompdump -mtime +1 2>/dev/null) ]]; then
-  compinit
+autoload -Uz compinit
+[[ -d "${ZSH_COMPDUMP:h}" ]] || mkdir -p "${ZSH_COMPDUMP:h}"
+if [[ ! -f "$ZSH_COMPDUMP" || $(find "$ZSH_COMPDUMP" -mtime +1 2>/dev/null) ]]; then
+  compinit -d "$ZSH_COMPDUMP"
 else
-  compinit -C
+  compinit -C -d "$ZSH_COMPDUMP"
 fi
 
 # increase number of file descriptors from default of 254
@@ -154,7 +155,7 @@ fi
 # Terraform autocomplete
 if command -v terraform &> /dev/null
 then
-    complete -o nospace -C /opt/homebrew/bin/terraform terraform
+    complete -o nospace -C "$(command -v terraform)" terraform
 fi
 
 # Initialize zoxide if available
@@ -166,12 +167,10 @@ fi
 #     eval "$(atuin init zsh)"
 # fi
 
-_evalcache kubectl completion zsh
+if command -v kubectl >/dev/null 2>&1; then
+    _evalcache kubectl completion zsh
+fi
 
 
 # OpenClaw Completion
 # command -v openclaw &>/dev/null && source <(openclaw completion --shell zsh)
-
-export NVM_DIR="$HOME/.config/nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion

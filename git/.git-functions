@@ -72,16 +72,24 @@ gstf() # Git stash selected files with fzf
 # Ref: https://gist.github.com/Bhupesh-V/43bc0f2d8b84ea6c2ce767de56260b34
 commit() # Interactive git commit
 {
-    gitmoji_path="$DOTFILES/.config/gitmojis.csv"
+    local gitmoji_path="$DOTFILES/.config/gitmojis.csv"
 
-    emoji=$(cat "$gitmoji_path" | fzf --prompt="Choose gitmoji: " --height 40% | awk '{print $1}')
+    if [[ ! -f "$gitmoji_path" ]]; then
+        echo "Error: gitmoji list not found at $gitmoji_path" >&2
+        return 1
+    fi
+
+    local emoji title msg issue_ref
+    emoji=$(fzf --prompt="Choose gitmoji: " --height 40% < "$gitmoji_path" | awk '{print $1}')
+    [[ -n "$emoji" ]] || return 1
     printf "Emoji: %s\n" "$emoji"
 
-    read -erp "Enter Commit Title: " title
+    read -r 'title?Enter Commit Title: ' || return
+    [[ -n "$title" ]] || return 1
     echo -e "Enter Commit Message (Ctrl+d when done):"
-    msg=$(</dev/stdin)
+    msg=$(</dev/stdin) || return
     echo
-    read -erp "Issue / PR ref #: " issue_ref
+    read -r 'issue_ref?Issue / PR ref #: ' || issue_ref=''
     if [[ "$issue_ref" ]]; then
         git commit -m "$emoji $title (#$issue_ref)" -m "$msg"
     else
@@ -91,8 +99,9 @@ commit() # Interactive git commit
 
 clone() # Clone repo and install dependencies
 {
-    git clone "$1"
-    local repo_dir="$(basename "$1" .git)"
+    local repo_dir
+    git clone "$1" || return 1
+    repo_dir="$(basename "$1" .git)"
     cd "$repo_dir" || return 1
 
     if [[ -f "./package.json" ]]; then
@@ -101,7 +110,7 @@ clone() # Clone repo and install dependencies
         return $?
     elif [[ -f "./pyproject.toml" || -f "./requirements.txt" || -f "./Pipfile" ]]; then
         echo "🔵 Installing Python dependencies..."
-        command get_python_package_manager install || pip install -r requirements.txt 2>/dev/null || true
+        get_python_package_manager install || python3 -m pip install -r requirements.txt 2>/dev/null || true
         return $?
     fi
 }
@@ -177,7 +186,7 @@ fzf-git-hashes() # Git FZF preview commit hash and content
   fzf --no-cycle --ansi --no-sort --bind 'ctrl-s:toggle-sort' \
     --border-label '🍡 Hashes' \
     --header $'CTRL-O (open in browser) ╱ CTRL-D (diff) ╱ CTRL-S (toggle sort)\n\n' \
-    --bind "ctrl-o:execute-silent:bash $__fzf_git commit {}" \
+    --bind 'ctrl-o:execute-silent:grep -o "[a-f0-9]\{7,\}" <<< {} | head -n 1 | xargs -I{} gh browse --commit {}' \
     --bind 'ctrl-d:execute:grep -o "[a-f0-9]\{7,\}" <<< {} | head -n 1 | xargs git diff > /dev/tty' \
     --color hl:underline,hl+:underline \
     --preview 'grep -o "[a-f0-9]\{7,\}" <<< {} | head -n 1 | xargs git show --color=always' "$@" |
@@ -186,22 +195,56 @@ fzf-git-hashes() # Git FZF preview commit hash and content
 
 stage() # Git interactive stage
 {
-    git add $(git ls-files \
+    setopt localoptions pipefail
+    local root selection
+    root=$(git rev-parse --show-toplevel) || return
+    selection=$(git -C "$root" ls-files -z \
         --modified \
         --deleted \
-        --other \
+        --others \
         --exclude-standard \
         --deduplicate \
-        $(git rev-parse --show-toplevel) \
-        | fzf --multi --reverse --no-sort)
+        | fzf --read0 --print0 --multi --reverse --no-sort) || return
+    [[ -n "$selection" ]] || return 0
+    selection=${selection%$'\0'}
+    git --literal-pathspecs -C "$root" add -- "${(@0)selection}"
 }
 
 unstage() # Git interactive unstage
 {
-    git reset -- $(git status --short \
-        | grep '^[A-Z]' \
-        | awk '{print $NF}' \
-        | fzf --multi --reverse --no-sort)
+    local root changes change filename destination label selection row index
+    local -a rows paths rename_sources selected_paths
+    root=$(git rev-parse --show-toplevel) || return
+    changes=$(git -C "$root" diff --cached --name-status --find-renames -z) || return
+    [[ -n "$changes" ]] || return 0
+
+    while IFS= read -r -d '' change && IFS= read -r -d '' filename; do
+        rename_sources+=("")
+        label="${(q)filename}"
+        if [[ "$change" == [RC]* ]]; then
+            IFS= read -r -d '' destination || return
+            label+=" -> ${(q)destination}"
+            if [[ "$change" == R* ]]; then
+                rename_sources[-1]="$filename"
+            fi
+            filename="$destination"
+        fi
+        paths+=("$filename")
+        # Keep the display label separate from the literal path passed to Git.
+        rows+=("${#paths}"$'\t'"$label")
+    done <<< "$changes"
+
+    selection=$(printf '%s\n' "${rows[@]}" |
+        fzf --multi --reverse --no-sort --delimiter=$'\t' --with-nth=2..) || return
+    [[ -n "$selection" ]] || return 0
+    for row in "${(@f)selection}"; do
+        index=${row%%$'\t'*}
+        selected_paths+=("${paths[index]}")
+        if [[ -n "${rename_sources[index]}" ]]; then
+            selected_paths+=("${rename_sources[index]}")
+        fi
+    done
+    git --literal-pathspecs -C "$root" reset -- "${selected_paths[@]}"
 }
 
 git-preview() # Git view commit, diff between two selected commits (Select commit using Enter)
@@ -374,10 +417,11 @@ gempty() # Push empty commit to trigger build
     git push
 }
 
-gstash-pop() # Git stash pop
+gstash-pop() # Git stash pop selected
 {
-    git stash list \
-        | fzf --ansi --preview 'git show --color=always --patch -- "$(echo {} | cut -d: -f1)"' \
-        | cut -d: -f1 \
-        | xargs -r -I{} git stash drop "{}"
+    local stash
+    stash=$(git stash list \
+        | fzf --ansi --preview 'git stash show --color=always --stat --patch "$(echo {} | cut -d: -f1)"' \
+        | cut -d: -f1) || return
+    [[ -n "$stash" ]] && git stash pop "$stash"
 }

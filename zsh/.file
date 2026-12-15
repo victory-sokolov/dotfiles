@@ -57,12 +57,12 @@ lowerDir() # Lower all files in the current directory
 find-empty() # Find empty files and directories in current directory
 {
     # Check for files with zero words
-    echo -e "🗃️  Empty Files: \n"
-    fd --type f -x bash -c 'if [ "$(wc -w < "$1")" -eq 0 ]; then echo $1; fi' bash {}
-    echo -e "----------------------------\n"
-    echo -e "📁  Empty Directories: \n"
+    printf '🗃️  Empty Files:\n\n'
+    fd --type f -x bash -c 'if [ "$(wc -w < "$1")" -eq 0 ]; then echo "$1"; fi' bash {}
+    printf '\n----------------------------\n\n'
+    printf '📁  Empty Directories:\n\n'
     # Check for empty directories
-    fd --type d -x bash -c 'if [ -z "$(ls -A "$1")" ]; then echo $1; fi' bash {}
+    fd --type d -x bash -c 'if [ -z "$(ls -A "$1")" ]; then echo "$1"; fi' bash {}
 }
 
 find-empty-md() # Find empty markdown files
