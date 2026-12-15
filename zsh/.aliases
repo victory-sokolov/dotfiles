@@ -206,6 +206,11 @@ alias co='codex --yolo'
 alias ag="agy --dangerously-skip-permissions"
 alias skillup="npx skills update -g --yes"
 
+# Dotenvx aliases
+alias enve="dotenvx encrypt -f"
+alias envd="dotenvx decrypt -f"
+
+
 # JS & Node
 alias remove_console_log="sed -i '' '/console.log(.*)/d' */**.{ts,js,tsx,jsx}"
 
