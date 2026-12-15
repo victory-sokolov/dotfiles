@@ -157,9 +157,8 @@ brew 'zsh-you-should-use'
 
 # AI
 cask 'codex'
-brew 'gemini-cli'
-brew 'anomalyco/tap/opencode'
 brew 'ollama'
+brew 'anomalyco/tap/opencode-v2'
 
 # Apps
 brew 'statsi'                   # System resource usage in menubar

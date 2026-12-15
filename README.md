@@ -44,6 +44,10 @@ Install all command-line tools and GUI applications using the provided Homebrew 
    brew bundle --file Caskfile
    ```
 
+### Interactive package selection
+
+After loading the dotfiles ZSH configuration, run `brewfzf` to interactively choose packages from the `Brewfile` and `Caskfile` with fzf. Use Tab to select or deselect packages, then press Enter to install them. This requires `fzf` to be installed.
+
 ### SSH Commit Signing
 
 Git commits are signed using SSH keys. After setup, add your SSH public key to GitHub as a **Signing Key**:
