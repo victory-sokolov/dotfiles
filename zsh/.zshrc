@@ -126,8 +126,6 @@ elif [[ "$OSTYPE" == "darwin"* ]]; then
     zsh-defer source "$HOME/dotfiles/macos/.macos-exports"
 fi
 
-# general autocomplete helpers
-autoload -U +X bashcompinit && bashcompinit
 autoload -U add-zsh-hook
 
 add-zsh-hook chpwd load-nvmrc-deferred
@@ -140,6 +138,8 @@ if [[ ! -f "$ZSH_COMPDUMP" || $(find "$ZSH_COMPDUMP" -mtime +1 2>/dev/null) ]]; 
 else
   compinit -C -d "$ZSH_COMPDUMP"
 fi
+autoload -U +X bashcompinit && bashcompinit
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
 # increase number of file descriptors from default of 254
 ulimit -n 10240

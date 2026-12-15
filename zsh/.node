@@ -132,9 +132,6 @@ nvm() {
   nvm "$@"
 }
 
-# This loads nvm bash_completion
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
-
 load-nvmrc() {
   # Load nvm lazily if it has not been initialized yet
   if (( ! $+functions[nvm_find_nvmrc] )); then

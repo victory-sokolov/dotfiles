@@ -25,9 +25,22 @@ did() # Get container id by name
 dcsname() # Stop containers whose name matches a prefix
 {
 	local ids
-	ids=$(docker container ls -q --filter "name=$1*") || return
+	ids=$(_docker_ids_by_name_prefix "${1:-}") || return
 	[[ -n "$ids" ]] || return 0
 	docker container stop "${(@f)ids}"
+}
+
+_docker_ids_by_name_prefix()
+{
+	local prefix="$1" escaped_prefix
+	shift
+	if [[ -z "$prefix" || "$prefix" == *$'\n'* ]]; then
+		print -u2 "Expected a non-empty container name prefix on one line."
+		return 1
+	fi
+	escaped_prefix=$(printf '%s\n' "$prefix" | sed 's/[][\.^$*+?(){}|]/\\&/g') || return
+	# Docker matches the name with its leading slash.
+	docker container ls -q "$@" --filter "name=^/${escaped_prefix}"
 }
 
 da() # Select a docker container to start and attach to
@@ -82,7 +95,7 @@ dcs() # Select a running docker container to stop
 drmprefix() # Remove all containers named with the given prefix
 {
     local ids
-    ids=$(docker ps -aq --filter "name=${1}*") || return
+    ids=$(_docker_ids_by_name_prefix "${1:-}" --all) || return
     [[ -n "$ids" ]] || return 0
     docker stop "${(@f)ids}" || return
     docker rm "${(@f)ids}"

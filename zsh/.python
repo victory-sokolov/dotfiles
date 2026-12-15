@@ -35,7 +35,11 @@ prd()
 
 poetry-update-interactive() ## Update Poetry packages interactively
 {
-    poetry show --outdated -T | fzf -m | awk '{printf $1"@latest" " "}' | xargs -I {} poetry add {}
+    setopt localoptions pipefail
+    local requirements
+    requirements=$(poetry show --outdated -T | fzf -m | awk 'NF { print $1 "@latest" }') || return
+    [[ -n "$requirements" ]] || return 0
+    poetry add "${(@f)requirements}"
 }
 
 # Watch for Django test changes and run coverage
