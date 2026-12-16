@@ -184,7 +184,8 @@ alias nlg="p list --depth=0"
 alias nrd="p run dev"
 alias nrt="p test"
 alias nbs="p run build && p start"
-alias npk="npx npkill" # clean unused node_modules
+alias npk="npx npkill -y --sort size" # clean unused node_modules
+alias npkd="npk --targets node_modules,.venv,venv,__pycache__ --delete-all"
 alias pkg-clean="pnpm store prune; bun pm cache prune; npm cache clean --force; uv cache clean"
 
 # PNPM
