@@ -522,17 +522,72 @@ pngtojpg() # Bulk convert png to jpg
 	for i in *.png ; do convert "$i" "${i%.*}.jpg" ; done
 }
 
-clean_deps() # Remove node, python, php dependencies
+# clean_deps 30 --dry-run
+clean_deps() # Remove old node, python, php dependencies
 {
-    local -a folders=("node_modules" ".venv" "vendor")
-    local days=${1:-90}
+    local days=90
+    local dry_run=false days_set=false arg output target_dir size_output size_kib formatted_size
+    local total_kib=0
+    local format_size='BEGIN {
+        bytes = kib * 1024
+        if (bytes >= 1000000000) printf "%.1f GB", bytes / 1000000000
+        else if (bytes >= 1000000) printf "%.1f MB", bytes / 1000000
+        else printf "%.0f KB", bytes / 1000
+    }'
 
-    for folder in "${folders[@]}"
-    do
-        fd -H -t d -d 4 "^${folder}$" ~/dev --changed-before "${days}days" \
-            --exec echo "Removing {}" \; \
-            --exec rm -rf {}
+    for arg in "$@"; do
+        case "$arg" in
+            --dry-run)
+                dry_run=true
+                ;;
+            <1->)
+                if [[ "$days_set" == true ]]; then
+                    echo "Usage: clean_deps [days] [--dry-run]" >&2
+                    return 1
+                fi
+                days=$arg
+                days_set=true
+                ;;
+            *)
+                echo "Usage: clean_deps [days] [--dry-run]" >&2
+                return 1
+                ;;
+        esac
     done
+
+    if [[ ! -d ~/dev ]]; then
+        echo "Directory not found: ~/dev" >&2
+        return 1
+    fi
+
+    # Dependencies are usually Git-ignored. Skip their contents even if the outer folder is recent.
+    output=$(fd --hidden --no-ignore-vcs --case-sensitive --type d --max-depth 4 --print0 \
+        --exclude .git --exclude '**/node_modules/**' --exclude '**/.venv/**' --exclude '**/vendor/**' \
+        --changed-before "${days}days" '^(node_modules|\.venv|vendor)$' ~/dev) || return 1
+    for target_dir in "${(@0)${output%$'\0'}}"; do
+        [[ -n "$target_dir" ]] || continue
+        if [[ "$dry_run" == true ]]; then
+            size_output=$(du -sk "$target_dir") || return 1
+            size_kib=${size_output%%$'\t'*}
+            if [[ "$size_kib" != <-> ]]; then
+                echo "Could not determine size for: $target_dir" >&2
+                return 1
+            fi
+            total_kib=$((total_kib + 10#$size_kib))
+            formatted_size=$(awk -v kib="$size_kib" "$format_size") || return 1
+            printf 'Would remove %s (%s)\n' "$target_dir" "$formatted_size"
+        else
+            printf 'Removing %s\n' "$target_dir"
+            rm -rf "$target_dir" || return 1
+        fi
+    done
+
+    if [[ "$dry_run" == true ]]; then
+        formatted_size=$(awk -v kib="$total_kib" "$format_size") || return 1
+        printf 'Dry run: approximately %s would be freed; nothing was removed.\n' "$formatted_size"
+    fi
+
+    return 0
 }
 
 install_latest_release() # Download and install latest release from Github
