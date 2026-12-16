@@ -1,5 +1,5 @@
 # shellcheck disable=SC2086
-# Check if /bin/zsh is available or default to /bin/sh 
+# Check if /bin/zsh is available or default to /bin/sh
 ZSH_PATH := $(shell if [ -x /bin/zsh ]; then echo /bin/zsh; else echo /bin/bash; fi)
 
 ZSH_PLUGINS := "$(shell cat install/ohmyzshfile)"
@@ -20,7 +20,7 @@ symlinks: ## Symlink files (draft)
 init: ## Symlink files
 	# Backup directory for existing dotfiles
 	BACKUP_DIR := $(HOME)/dotfiles-backup
-	@mkdir -p $(BACKUP_DIR) 
+	@mkdir -p $(BACKUP_DIR)
 
 	FILES_TO_SYMLINK := (
 		zsh/.zshrc \
@@ -59,20 +59,16 @@ install:
 	clitools docker postgresql nginx node php python vscode zsh init
 
 macinstall: ## macOS setup
-	# Check for Homebrew and install if we don't have it
-	@if test ! $(which brew); then \
-		/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)" \
-		echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> $HOME/.zprofile \
-		eval "$(/opt/homebrew/bin/brew shellenv)" \
-	fi
-
-	# Update Homebrew
-	brew update
-
-	# Install all the dependencies with bundle (See Brewfile)
-	brew tap homebrew/bundle
-	brew tap homebrew/cask
-	brew tap homebrew/cask-drivers
+	@set -e; \
+	if ! command -v brew >/dev/null 2>&1; then \
+		if ! test -x /opt/homebrew/bin/brew; then \
+			installer="$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; \
+			/bin/bash -c "$$installer"; \
+			printf '%s\n' 'eval "$$(/opt/homebrew/bin/brew shellenv zsh)"' >> "$$HOME/.zprofile"; \
+		fi; \
+		eval "$$(/opt/homebrew/bin/brew shellenv)"; \
+	fi; \
+	brew update; \
 	brew bundle --file macos/Brewfile
 
 android: ## Android sdk and tools
@@ -155,7 +151,7 @@ clitools: ## Install cli tools
 	@for pkg in $(UBUNTU_PACKAGES); do \
 		sudo apt-get install -y $$pkg || echo "Failed to install $$pkg"; \
 	done
-	
+
 	# install bat cat replacement with syntax highlight
 	install_latest_release sharkdp/bat
 
@@ -476,7 +472,7 @@ ohmyzsh: ## Install zsh, oh-my-zsh & plugins
 	fi
 
 	sh -c "$$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-	
+
 	@for file in $(ZSH_PLUGINS); do \
 		repo=$$(basename $$file); \
 		dir=~/.oh-my-zsh/custom/plugins/$$repo; \

@@ -1,6 +1,4 @@
 # Taps
-tap 'homebrew/cask'
-tap 'homebrew/core'
 tap 'mobile-dev-inc/tap' # Maestro mobile UI testing framework
 
 # Install Binaries
@@ -9,7 +7,7 @@ brew 'coreutils'                # Core Mac utils
 brew 'httpie'                   # HTTP / API testing testing client
 brew 'mackup'                   # Keep your application settings in sync
 brew 'mas'                      # Command line interface for the Mac App Store
-brew 'pkg-config'               # https://github.com/driesvints/dotfiles/issues/20
+brew 'pkgconf'                  # Provides pkg-config
 brew 'tree'                     # Directory listings as tree structure
 brew 'wget'                     # Download wget
 brew 'curl'                     # Upgrade to the latest cUrl version
@@ -17,7 +15,7 @@ brew 'procs'                    # Modern replacement for ps
 brew 'gnu-sed'                  # GNU version of sed
 brew 'gawk'                     # GNU verison of awk
 brew 'ripgrep'                  # Searching within files (better grep)
-brew 'dmtrKovalenko/fff/fff-mcp'# Most accurate file search SDK for AI agents
+brew 'dmtrkovalenko/fff/fff-mcp' # File search SDK for AI agents
 brew 'tmux'                     # Terminal multiplexer
 brew 'lsd'                      # Listing files with info (better ls)
 brew 'openssl@3'                # Cryptography and SSL/TLS Toolkit
@@ -28,7 +26,7 @@ brew 'tldr'                     # Community-maintained docs (better man)
 brew 'entr'                     # Run arbitrary commands when files change
 brew 'jq'                       # JSON parser, output and query files
 brew 'imagemagick'              # Editor and image manipulator
-brew 'ngrok'                    # Reverse proxy for sharing localhost
+cask 'ngrok'                    # Reverse proxy for sharing localhost
 brew 'cloudflared'              # Cloudflare tunnel to expose localhost
 brew 'pwgen'                    # Password generator
 brew 'watchman'                 # Watch for changes and reload dev server
@@ -52,7 +50,7 @@ brew 'zoxide'                   # Smart cd command
 brew 'htop'                     # top alternative to see running processes
 brew 'glances'                  # Monitoring tool
 brew 'vivid'                    # Theme for LS_COLORS
-brew 'myrepos'                  # Run commands in multiple Git repositories
+brew 'mr'                       # Run commands in multiple Git repositories
 brew 'watch'                    # Executes a program periodically
 brew 'jsonnet'                  # Data templating language
 brew 'terminal-notifier'        # Terminal notifier
@@ -123,16 +121,15 @@ brew 'helmfile'                  # Manage and deploy Helm charts
 brew 'kompose'                   # Convert docker-compose to Kubernetes files
 brew 'tnk-studio/tools/lazykube' # Lazy kubernetes management
 brew 'dive'                      # Explore each Docker layer
-brew 'orbstack'                  # Docker desktop alternative
+cask 'orbstack'                  # Docker desktop alternative
 brew 'act'                       # Run GitHub Actions locally
-brew 'docker/tap/sbx'            # Sandbox for testing Docker images
+cask 'docker/tap/sbx'            # Docker Sandboxes
 brew 'pulumi/tap/pulumi'         # Pulumi infrastructure as code tool
 brew 'hcloud'                    # Hetzner Cloud CLI
 
 # Terraform
 tap 'hashicorp/tap'
 brew 'hashicorp/tap/terraform'
-terraform -install-autocomplete
 
 # cask "google-cloud-sdk"         # Google Cloud SDK CLI
 
@@ -143,7 +140,7 @@ brew 'xcbeautify'               # Prettify for buidl and test commands
 brew 'cameroncooke/axe/axe'      # CLI tool for interacting with iOS Simulators
 
 # Android
-brew 'android-platform-tools'       # Android platform tools (adb, fastboot)
+cask 'android-platform-tools'       # Android platform tools (adb, fastboot)
 brew 'gradle'                       # Build tool for Android projects
 brew 'kotlin'                       # Kotlin programming language
 brew 'kdoctor'                      # Kotlin doctor for diagnosing setup issues
@@ -161,7 +158,7 @@ brew 'ollama'
 brew 'anomalyco/tap/opencode-v2'
 
 # Apps
-brew 'statsi'                   # System resource usage in menubar
+cask 'stats'                    # System resource usage in menubar
 brew 'yt-dlp'                   # YouTube API integration
 brew 'mole'            # Deep clean and optimize Mac
 
@@ -172,10 +169,7 @@ brew 'wrk'                      # HTTP benchmarking
 brew 'mtr'                      # traceroute and ping in a single tool
 brew 'mkcert'                   # Certification creation
 cask 'burp-suite'               # Web security testing
-cask 'owasp-zap'                # Web app security scanner
+cask 'zap'                      # Web app security scanner
 
 # Terminal
-brew 'iterm2'                   # Iterm Terminal
-
-# Install FZF autocomplete
-$(brew --prefix)/opt/fzf/install
+cask 'iterm2'                   # iTerm2 terminal
