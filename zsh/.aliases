@@ -149,7 +149,7 @@ alias di="docker images | docker-color-output"
 alias dcup="docker compose up -d --remove-orphans"
 alias dcdown="docker compose down -v --remove-orphans"
 alias dstop="docker stop $(docker ps -a -q)"
-alias dprune="docker system prune -a -f --volumes && docker builder prune"
+alias dprune="docker system prune -a -f --volumes && docker builder prune -f"
 # Remove untagged images
 alias drmnone='docker rmi -f $(docker images -f "dangling=true" -q)'
 alias drmv='docker volume prune -f'
@@ -221,4 +221,4 @@ alias -s ts='bun'
 # Suffix Aliases (ts is handled above by bun)
 alias -s {py,go,js}="vim"
 
-alias _update="_sfw npm update -g; pkg-clean; npx skills update -g --yes; nvim --headless '+Lazy! sync' +qa"
+alias _update="_sfw npm update -g; pkg-clean; dprune; npx skills update -g --yes; nvim --headless '+Lazy! sync' +qa"
