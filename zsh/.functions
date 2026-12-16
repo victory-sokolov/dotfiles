@@ -564,28 +564,31 @@ clean_deps() # Remove old node, python, php dependencies
     output=$(fd --hidden --no-ignore-vcs --case-sensitive --type d --max-depth 4 --print0 \
         --exclude .git --exclude '**/node_modules/**' --exclude '**/.venv/**' --exclude '**/vendor/**' \
         --changed-before "${days}days" '^(node_modules|\.venv|vendor)$' ~/dev) || return 1
+
+    if [[ "$dry_run" == false ]]; then
+        [[ -n "$output" ]] || return 0
+        printf '%s' "$output" | xargs -0 -n 1 -P 4 sh -c '
+            printf "Removing %s\n" "$1"
+            exec rm -rf -- "$1"
+        ' clean_deps || return 1
+        return 0
+    fi
+
     for target_dir in "${(@0)${output%$'\0'}}"; do
         [[ -n "$target_dir" ]] || continue
-        if [[ "$dry_run" == true ]]; then
-            size_output=$(du -sk "$target_dir") || return 1
-            size_kib=${size_output%%$'\t'*}
-            if [[ "$size_kib" != <-> ]]; then
-                echo "Could not determine size for: $target_dir" >&2
-                return 1
-            fi
-            total_kib=$((total_kib + 10#$size_kib))
-            formatted_size=$(awk -v kib="$size_kib" "$format_size") || return 1
-            printf 'Would remove %s (%s)\n' "$target_dir" "$formatted_size"
-        else
-            printf 'Removing %s\n' "$target_dir"
-            rm -rf "$target_dir" || return 1
+        size_output=$(du -sk "$target_dir") || return 1
+        size_kib=${size_output%%$'\t'*}
+        if [[ "$size_kib" != <-> ]]; then
+            echo "Could not determine size for: $target_dir" >&2
+            return 1
         fi
+        total_kib=$((total_kib + 10#$size_kib))
+        formatted_size=$(awk -v kib="$size_kib" "$format_size") || return 1
+        printf 'Would remove %s (%s)\n' "$target_dir" "$formatted_size"
     done
 
-    if [[ "$dry_run" == true ]]; then
-        formatted_size=$(awk -v kib="$total_kib" "$format_size") || return 1
-        printf 'Dry run: approximately %s would be freed; nothing was removed.\n' "$formatted_size"
-    fi
+    formatted_size=$(awk -v kib="$total_kib" "$format_size") || return 1
+    printf 'Dry run: approximately %s would be freed; nothing was removed.\n' "$formatted_size"
 
     return 0
 }
