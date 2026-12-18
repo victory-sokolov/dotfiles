@@ -221,4 +221,4 @@ alias -s ts='bun'
 # Suffix Aliases (ts is handled above by bun)
 alias -s {py,go,js}="vim"
 
-alias _update="_sfw npm update -g; pkg-clean; dprune; npx skills update -g --yes; nvim --headless '+Lazy! sync' +qa"
+alias _update="_sfw npm update -g; _sfw npm install --global @openai/codex@latest --min-release-age=0; pkg-clean; dprune; npx skills update -g --yes; nvim --headless '+Lazy! sync' +qa"
